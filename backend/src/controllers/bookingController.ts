@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
-import { BadRequestError, UnauthorizedError } from '../domain/errors';
+import { UnauthorizedError } from '../domain/errors';
 import { BookingService } from '../services/bookingService';
+import { parsePositiveIntId } from '../utils/validation';
 
 /**
  * HTTP controller for booking and cancellation endpoints.
@@ -13,7 +14,7 @@ export class BookingController {
       if (!req.user) {
         throw new UnauthorizedError();
       }
-      const eventId = this.parseId(req.params.id, 'Invalid event ID');
+      const eventId = parsePositiveIntId(req.params.id, 'Invalid event ID');
       const booking = this.bookingService.bookTickets(
         req.user.id,
         eventId,
@@ -42,19 +43,11 @@ export class BookingController {
       if (!req.user) {
         throw new UnauthorizedError();
       }
-      const bookingId = this.parseId(req.params.id, 'Invalid booking ID');
+      const bookingId = parsePositiveIntId(req.params.id, 'Invalid booking ID');
       const cancelled = this.bookingService.cancelBooking(req.user.id, bookingId);
       res.status(200).json(cancelled);
     } catch (error) {
       next(error);
     }
   };
-
-  private parseId(raw: string | string[], message: string): number {
-    const id = Number(raw);
-    if (!Number.isInteger(id) || id <= 0) {
-      throw new BadRequestError(message);
-    }
-    return id;
-  }
 }

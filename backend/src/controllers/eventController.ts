@@ -1,6 +1,6 @@
 import { NextFunction, Request, Response } from 'express';
-import { BadRequestError } from '../domain/errors';
 import { EventService } from '../services/eventService';
+import { parsePositiveIntId } from '../utils/validation';
 
 /**
  * HTTP controller for /api/events endpoints.
@@ -46,7 +46,7 @@ export class EventController {
 
   update = (req: Request, res: Response, next: NextFunction): void => {
     try {
-      const id = this.parseId(req.params.id);
+      const id = parsePositiveIntId(req.params.id, 'Invalid event ID');
       const updated = this.eventService.updateEvent(id, req.body);
       res.status(200).json(updated);
     } catch (error) {
@@ -56,7 +56,7 @@ export class EventController {
 
   remove = (req: Request, res: Response, next: NextFunction): void => {
     try {
-      const id = this.parseId(req.params.id);
+      const id = parsePositiveIntId(req.params.id, 'Invalid event ID');
       this.eventService.deleteEvent(id);
       res.status(200).json({ message: 'Event deleted successfully' });
     } catch (error) {
@@ -66,19 +66,11 @@ export class EventController {
 
   addSeats = (req: Request, res: Response, next: NextFunction): void => {
     try {
-      const id = this.parseId(req.params.id);
+      const id = parsePositiveIntId(req.params.id, 'Invalid event ID');
       const updated = this.eventService.addSeats(id, req.body?.seats);
       res.status(200).json(updated);
     } catch (error) {
       next(error);
     }
   };
-
-  private parseId(raw: string | string[]): number {
-    const id = Number(raw);
-    if (!Number.isInteger(id) || id <= 0) {
-      throw new BadRequestError('Invalid event ID');
-    }
-    return id;
-  }
 }
