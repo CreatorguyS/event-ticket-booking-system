@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
 import request from 'supertest';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,7 +11,7 @@ describe('Auth API (/api/auth)', () => {
   let db: ReturnType<typeof createDatabaseConnection>;
   let app: ReturnType<typeof createApp>;
 
-  beforeEach(() => {
+  beforeAll(() => {
     if (fs.existsSync(TEST_DB_PATH)) {
       fs.unlinkSync(TEST_DB_PATH);
     }
@@ -20,12 +20,19 @@ describe('Auth API (/api/auth)', () => {
     app = createApp(db);
   });
 
+  beforeEach(() => {
+    db.exec('DELETE FROM bookings; DELETE FROM events; DELETE FROM users;');
+  });
+
   afterAll(() => {
     if (db) {
       db.close();
     }
-    if (fs.existsSync(TEST_DB_PATH)) {
-      fs.unlinkSync(TEST_DB_PATH);
+    for (const suffix of ['', '-wal', '-shm']) {
+      const file = `${TEST_DB_PATH}${suffix}`;
+      if (fs.existsSync(file)) {
+        fs.unlinkSync(file);
+      }
     }
   });
 
