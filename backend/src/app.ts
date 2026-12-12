@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import cors from 'cors';
 import express, { Express } from 'express';
@@ -43,6 +45,15 @@ export function createApp(db: DatabaseSync): Express {
   app.use('/api/auth', createAuthRouter(authController));
   app.use('/api/events', createEventRouter(eventController, bookingController));
   app.use('/api/bookings', createBookingRouter(bookingController));
+
+  // Serve built React frontend in production when frontend/dist exists
+  const frontendDistPath = path.resolve(__dirname, '../../frontend/dist');
+  if (fs.existsSync(frontendDistPath)) {
+    app.use(express.static(frontendDistPath));
+    app.get(/^\/(?!api).*/, (_req, res) => {
+      res.sendFile(path.join(frontendDistPath, 'index.html'));
+    });
+  }
 
   app.use(errorHandler);
   return app;
